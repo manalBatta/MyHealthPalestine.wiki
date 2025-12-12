@@ -1,44 +1,27 @@
 ### Backend Framework Selection
-
-Our team chose **Node.js with Express.js** for the HealthPal backend due to its ability to handle **highly concurrent I/O operations**, support for **rapid development**, and flexibility for writing **raw SQL queries** with MySQL. The team’s familiarity with Node.js also ensures maintainability and efficient implementation of the platform’s features.
-
-| Quality Attribute | Node.js Advantage |
-|-----------------|-----------------|
-| Scalability      | Efficient asynchronous I/O for many concurrent users |
-| Development Speed| Fast prototyping and flexibility for feature implementation |
-| Team Expertise   | All team members are experienced with Node.js |
-| SQL Control      | Full control over raw SQL queries for database operations |
+- **Choice:** Node.js + Express.  
+- **Why:** Asynchronous I/O for high-concurrency chat and booking flows, Socket.io compatibility, small code surface for route-level validation, and strong team familiarity for fast iteration and maintainability. The current app uses route-first handlers with direct MySQL access; Express keeps this lightweight.
 
 ### Database Selection
+- **Choice:** MySQL (mysql2 pool).  
+- **Why:** Strong relational integrity for healthcare and financial data, transactional support for Stripe webhook, bookings, inventory fulfillment, and mission registrations, plus easy Dockerized ops. Foreign keys encode domain rules (patients, doctors, donors, missions, inventory sources).
 
-HealthPal uses **MySQL** as the relational database to ensure **data consistency and integrity** for sensitive records like patients, consultations, and donations. Its relational structure supports clear relationships between entities and allows writing **raw SQL queries by hand**. The schema is **normalized**, with primary and foreign keys, indexes, and transactions where needed. Node.js will interact with MySQL using the `mysql2` library for full control over database operations.
+### API Style
+- **Choice:** REST.  
+- **Why:** Simple, broadly supported by clients, aligns with resource-per-route structure already implemented, and keeps onboarding/test friction low. REST fits the current data shapes; GraphQL was unnecessary for the present pagination/filters.
 
-| Feature            | Advantage |
-|-------------------|-----------|
-| Data Integrity     | Accurate patient and donation records |
-| Relational Design  | Clear entity relationships |
-| Raw SQL Control    | Full control over queries |
-| Transactions       | Safe multi-table operations |
+### Architecture Shape
+- **Pattern:** Express routers → auth/role middleware → SQL queries → JSON responses; Socket.io shares the HTTP server for realtime messaging.  
+- **Layering Rationale:** Minimal layers keep latency low for chat and booking, while transactions in route handlers protect multi-table writes. Background jobs handle cleanup (token blacklist, expired slots/medicines, alert expiry).
 
-### API Type Selection
+### Repository & Workflow
+- **Repo:** GitHub.  
+- **Branches:** `main` stable; feature branches per change; merges via PR review.  
+- **Docs:** Wiki (this), Postman collections (exportable to OpenAPI).  
+- **Containers:** Docker Compose for backend + MySQL; `.env` sourced from `docker-compose.env.example`.
 
-HealthPal uses a **REST API** to expose backend services. REST is chosen because it is **simple, well-understood, and works seamlessly with raw SQL queries** in Node.js. Each endpoint corresponds to a specific resource, and standard HTTP methods (`GET`, `POST`, `PUT`, `DELETE`) are used for operations. This approach ensures maintainability, clear documentation, and straightforward integration with the frontend, while still allowing the platform to scale and handle complex operations.
-
-| Feature            | Advantage |
-|-------------------|-----------|
-| Simplicity         | Easy to implement with raw SQL queries |
-| Standardization    | Uses well-known HTTP methods and resource conventions |
-| Documentation      | Compatible with tools like Swagger or Postman |
-| Maintainability    | Clear separation of resources and endpoints |
-
-
-### Version Control
-
-HealthPal uses **GitHub** for version control to manage team collaboration and track the project history. The repository is organized with a **main branch** for stable production-ready code, and **feature branches** for independent module development. All merges to the main branch are performed via **pull requests** to allow for code review and discussion. Descriptive commit messages and atomic commits are used to ensure clarity in the project history, while tags may be applied to mark major milestones.
-
-### API Documentation
-
-For **HealthPal**, we use **Postman** to document and test the REST API. Postman provides an **interactive, user-friendly interface** that allows users and developers to explore API endpoints and send test requests directly from the browser or desktop app.
-
-While Postman does not use the OpenAPI specification by default, it supports exporting to OpenAPI format if needed. This approach ensures our API documentation remains clear, organized, and accessible for team members and reviewers. It also offers a practical introduction to one of the most widely-used tools in modern API development.
+### Testing & Documentation Tools
+- **Postman:** Primary tool for exploring and testing endpoints; suits REST shape and role-based headers.  
+- **Socket.io testing:** Use compatible clients to join `connection_{id}` and `support_group_{id}` rooms for realtime verification.  
+- **Stripe/Postmark:** Use test keys; webhook route registered before `express.json()` to ensure signature validation with raw body.
 
